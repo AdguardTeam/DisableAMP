@@ -104,6 +104,8 @@ jobs:
     needs: [tag, mirror-and-release, deploy-static]
     if: ${{ needs.deploy-static.result == 'success' && needs.mirror-and-release.result == 'success' }}
     runs-on: team-extensions
+    permissions:
+      id-token: write
     steps:
       - name: Send Slack notification
         uses: AdGuardSoftwareLimited/actions/actions/slack@master
@@ -119,6 +121,8 @@ jobs:
     # skipped `tag` (non-release PR close) stays silent.
     if: ${{ !cancelled() && needs.tag.result != 'skipped' && (needs.tag.result != 'success' || needs.build.result != 'success' || needs.deploy-static.result != 'success' || needs.mirror-and-release.result != 'success') }}
     runs-on: team-extensions
+    permissions:
+      id-token: write
     steps:
       - name: Build message
         id: msg
