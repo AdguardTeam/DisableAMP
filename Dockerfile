@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.6
 
-FROM adguard/node-ssh:22.23--0 AS base
+FROM adguard/node-ssh:22.23--1 AS base
 WORKDIR /workdir
 ENV PNPM_HOME=/pnpm
 ENV PATH=${PNPM_HOME}:${PATH}
@@ -9,6 +9,7 @@ FROM base AS deps
 RUN --mount=type=cache,target=/pnpm-store,id=disable-amp-pnpm \
     --mount=type=bind,source=package.json,target=package.json \
     --mount=type=bind,source=pnpm-lock.yaml,target=pnpm-lock.yaml \
+    --mount=type=bind,source=pnpm-workspace.yaml,target=pnpm-workspace.yaml \
     --mount=type=bind,source=.husky,target=.husky \
     pnpm install --frozen-lockfile --store-dir /pnpm-store
 
@@ -21,7 +22,7 @@ COPY . .
 # =============================================================================
 
 FROM mcr.microsoft.com/playwright:v1.64.1-noble AS test-base
-ARG PNPM_VERSION=10.33.4
+ARG PNPM_VERSION=12.26.0
 WORKDIR /workdir
 ENV PNPM_HOME=/pnpm
 ENV PATH=${PNPM_HOME}:${PATH}
@@ -31,6 +32,7 @@ FROM test-base AS test-deps
 RUN --mount=type=cache,target=/pnpm-store,id=disable-amp-pnpm \
     --mount=type=bind,source=package.json,target=package.json \
     --mount=type=bind,source=pnpm-lock.yaml,target=pnpm-lock.yaml \
+    --mount=type=bind,source=pnpm-workspace.yaml,target=pnpm-workspace.yaml \
     --mount=type=bind,source=.husky,target=.husky \
     pnpm install --frozen-lockfile --store-dir /pnpm-store
 

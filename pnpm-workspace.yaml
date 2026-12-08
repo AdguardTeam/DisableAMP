@@ -3,3 +3,8 @@
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - '@adguard/*'
+
+# pnpm 11+ replaces onlyBuiltDependencies with allowBuilds.
+# strictDepBuilds is enabled by default, so list every allowed build script.
+allowBuilds:
+  esbuild: true

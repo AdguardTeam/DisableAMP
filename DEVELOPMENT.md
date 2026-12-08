@@ -38,7 +38,7 @@ Developer guide for setting up, running, and changing Disable AMP locally.
 ### Required Tools
 
 - Node.js 22.23.5 is the CI baseline.
-- pnpm >=10.33.4 and <11 is required.
+- pnpm >=12.26.0 and <13 is required.
 - A userscript host is needed for manual browser checks. Use AdGuard for
   Android, Violentmonkey, Tampermonkey, Greasemonkey, or another compatible
   userscript host.
@@ -46,7 +46,7 @@ Developer guide for setting up, running, and changing Disable AMP locally.
   build stages from `Dockerfile`.
 
 `package.json` declares an `engines` field requiring `node >=22.23.5` and
-`pnpm >=10.33.4 <11`.
+`pnpm >=12.26.0 <13`.
 
 ### Optional Tools
 
@@ -322,7 +322,7 @@ The repository uses pnpm. If pnpm is missing, install the pinned package
 manager version:
 
 ```sh
-PNPM_VERSION="$(node -p "require('./package.json').packageManager.split('@').pop()")"
+PNPM_VERSION=12.26.0
 npm install --global "pnpm@${PNPM_VERSION}"
 ```
 
