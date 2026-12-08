@@ -27,9 +27,9 @@ name entered in `prepare-release.yml` determines which channels receive the
 build:
 
 - **Beta tags** (e.g. `v1.0.75-beta.1`) — deploy only to the beta channel
-  and create a GitHub Release marked as a **prerelease**.
+  and create private and public GitHub Releases marked as **prereleases**.
 - **Stable tags** (e.g. `v1.0.75`) — deploy only to the release channel
-  and create a full GitHub Release.
+  and create full private and public GitHub Releases.
 
 A manual run of Prepare release shows the requested tag in the Actions run
 list, for example `Prepare release v1.0.75-beta.1`.
@@ -37,15 +37,26 @@ list, for example `Prepare release v1.0.75-beta.1`.
 | Job | Beta tag | Stable tag |
 | --- | --- | --- |
 | `deploy-static` | module = `disable-amp-beta`, env = `beta-static` | module = `disable-amp-release`, env = `production-static` |
-| `mirror-and-release` | prerelease = `true` | prerelease = `false` |
+| `gh-release` | private release, prerelease = `true` | private release, prerelease = `false` |
+| `mirror-and-release` | public release, prerelease = `true` | public release, prerelease = `false` |
 
 The `deploy-static` job uploads to `userscripts.adtidy.org` via the
 `deploy-to-static.yml` reusable workflow; the Deployer module and environment
 are selected dynamically from the tag.
 
-GitHub Releases are created **only** on the public mirror
-(`AdguardTeam/DisableAMP`) by the `mirror-and-release` job, which also mirrors
-the repo (including the tag) before creating the release.
+GitHub Releases are created in both repositories:
+
+- `gh-release` creates the release of record in this private repository with
+  the same tag, notes, and userscript artifact. It waits for `deploy-static`,
+  so the release never appears for a version that did not reach the static
+  host.
+- `mirror-and-release` mirrors the repo (including the tag) to the public
+  mirror (`AdguardTeam/DisableAMP`) and creates the matching public release.
+  It keeps its existing independent gate: it is created after the build even
+  if the static deploy failed.
+
+Both are forward-only: versions published before the private job existed are
+not backfilled.
 
 CI/CD pipeline details live in `.github/workflows/`; this document only
 records the production deployment configuration and runtime dependencies.

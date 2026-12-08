@@ -2,8 +2,9 @@ name: Publish release
 
 description: >-
   Tags the release commit, builds, tests, deploys the compiled userscript to
-  userscripts.adtidy.org and to a GitHub Release, mirrors the release to the
-  public repo (AdguardTeam/DisableAMP), then notifies Slack.
+  userscripts.adtidy.org, creates a GitHub Release in this private repository,
+  mirrors the release to the public repo (AdguardTeam/DisableAMP) and creates
+  the matching public GitHub Release, then notifies Slack.
   Beta tags (e.g. v1.0.0-beta.1) deploy only to the beta channel.
   Stable tags (e.g. v1.0.0) deploy only to the release channel.
 
@@ -78,6 +79,30 @@ jobs:
       contents: read
       id-token: write
 
+  gh-release:
+    # Creates the GitHub Release in this private repository (the release of
+    # record) with the same tag, notes, and artifact as the public mirror
+    # release. It waits for the static deploy, so the private release of
+    # record is not created when the deploy fails; the public mirror release
+    # keeps its own independent gate. Forward-only.
+    needs: [tag, build, deploy-static]
+    if: >-
+      needs.tag.result == 'success' &&
+      needs.build.result == 'success' &&
+      needs.deploy-static.result == 'success'
+    uses: AdGuardSoftwareLimited/actions/.github/workflows/create-gh-release.yml@master
+    with:
+      team: extensions
+      tag_name: ${{ needs.tag.outputs.tag }}
+      body: ${{ needs.tag.outputs.changelog }}
+      artifact_name: userscript
+      prerelease: ${{ contains(needs.tag.outputs.tag, '-beta') }}
+    # `contents: write` — create the release (and download the run artifact)
+    # `id-token: write` — create-gh-release.yml declares it for the Octopass OIDC token
+    permissions:
+      contents: write
+      id-token: write
+
   mirror-and-release:
     # Mirrors the repo (including the tag) to the public mirror and
     # creates a matching GitHub Release on AdguardTeam/DisableAMP.
@@ -101,8 +126,13 @@ jobs:
 
   notify-success:
     name: Notify (success)
-    needs: [tag, mirror-and-release, deploy-static]
-    if: ${{ needs.deploy-static.result == 'success' && needs.mirror-and-release.result == 'success' }}
+    needs: [tag, build, deploy-static, mirror-and-release, gh-release]
+    if: >-
+      needs.tag.result == 'success' &&
+      needs.build.result == 'success' &&
+      needs.deploy-static.result == 'success' &&
+      needs.mirror-and-release.result == 'success' &&
+      needs.gh-release.result == 'success'
     runs-on: team-extensions
     permissions:
       id-token: write
@@ -111,15 +141,15 @@ jobs:
         uses: AdGuardSoftwareLimited/actions/actions/slack@master
         with:
           channel: '#adguard-extension-vcs'
-          message: ':white_check_mark: *ext-disable-amp* *${{ needs.tag.outputs.tag }}* deployed to userscripts.adtidy.org + GitHub Release — <${{ needs.mirror-and-release.outputs.release-url }}|release> | <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|run>'
+          message: ':white_check_mark: *ext-disable-amp* *${{ needs.tag.outputs.tag }}* deployed to userscripts.adtidy.org + GitHub Releases — <${{ needs.gh-release.outputs.release-url }}|private release> | <${{ needs.mirror-and-release.outputs.release-url }}|public release> | <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|run>'
           color: good
 
   notify-failure:
     name: Notify (failure)
-    needs: [tag, build, mirror-and-release, deploy-static]
+    needs: [tag, build, deploy-static, mirror-and-release, gh-release]
     # Runs on any failure, including a failed `tag`, but not on cancel. A
     # skipped `tag` (non-release PR close) stays silent.
-    if: ${{ !cancelled() && needs.tag.result != 'skipped' && (needs.tag.result != 'success' || needs.build.result != 'success' || needs.deploy-static.result != 'success' || needs.mirror-and-release.result != 'success') }}
+    if: ${{ !cancelled() && needs.tag.result != 'skipped' && (needs.tag.result != 'success' || needs.build.result != 'success' || needs.deploy-static.result != 'success' || needs.mirror-and-release.result != 'success' || needs.gh-release.result != 'success') }}
     runs-on: team-extensions
     permissions:
       id-token: write
@@ -131,12 +161,13 @@ jobs:
           TAG_RESULT: ${{ needs.tag.result }}
           BUILD_RESULT: ${{ needs.build.result }}
           DEPLOY_RESULT: ${{ needs.deploy-static.result }}
-          RELEASE_RESULT: ${{ needs.mirror-and-release.result }}
+          PUBLIC_RELEASE_RESULT: ${{ needs.mirror-and-release.result }}
+          PRIVATE_RELEASE_RESULT: ${{ needs.gh-release.result }}
         run: |
           set -euo pipefail
           run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          printf 'text=:x: *ext-disable-amp* *%s* release failed (tag: %s, build: %s, deploy: %s, release: %s) — <%s|run>\n' \
-            "$TAG" "$TAG_RESULT" "$BUILD_RESULT" "$DEPLOY_RESULT" "$RELEASE_RESULT" "$run_url" >> "$GITHUB_OUTPUT"
+          printf 'text=:x: *ext-disable-amp* *%s* release failed (tag: %s, build: %s, deploy: %s, public release: %s, private release: %s) — <%s|run>\n' \
+            "$TAG" "$TAG_RESULT" "$BUILD_RESULT" "$DEPLOY_RESULT" "$PUBLIC_RELEASE_RESULT" "$PRIVATE_RELEASE_RESULT" "$run_url" >> "$GITHUB_OUTPUT"
           echo "color=danger" >> "$GITHUB_OUTPUT"
       - name: Send Slack notification
         uses: AdGuardSoftwareLimited/actions/actions/slack@master
