@@ -5,6 +5,7 @@ Production deployment reference for Disable AMP userscript artifacts.
 ## Table Of Contents
 
 - [Deployment Model](#deployment-model)
+- [Release Contents Preview](#release-contents-preview)
 - [Release Channels](#release-channels)
 - [Deployment Artifacts](#deployment-artifacts)
 - [Environment Variables](#environment-variables)
@@ -60,6 +61,25 @@ not backfilled.
 
 CI/CD pipeline details live in `.github/workflows/`; this document only
 records the production deployment configuration and runtime dependencies.
+
+## Release Contents Preview
+
+Before the `deploy-static` approval gate, the `build` job calls the shared
+`show-release-contents` composite action in
+`AdGuardSoftwareLimited/ext-shared-actions/.github/actions/`
+(`show-release-contents@master`). The step runs after the release or beta
+artifacts are built and before the artifact upload.
+
+The action emits `Release contents`, `Release notes` and `Changelog`
+annotations and a `### Release contents` job summary. It lists the version
+from the tag job, the tag, the channel, the approval environment and both
+published userscript files. The notes come from the `tag-from-changelog`
+output; the action never reads `CHANGELOG.md` itself. The changelog link uses
+the tag, which exists before the build job starts.
+
+The step fails closed: a preview error stops the build job, so the
+`deploy-static` approval is never requested. `gh-release` and
+`mirror-and-release` have no environment gate and run after the build.
 
 ## Release Channels
 
