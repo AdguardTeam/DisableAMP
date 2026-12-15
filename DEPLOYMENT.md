@@ -78,8 +78,10 @@ output; the action never reads `CHANGELOG.md` itself. The changelog link uses
 the tag, which exists before the build job starts.
 
 The step fails closed: a preview error stops the build job, so the
-`deploy-static` approval is never requested. `gh-release` and
-`mirror-and-release` have no environment gate and run after the build.
+`deploy-static` approval is never requested. `mirror-and-release` has no
+environment gate and runs after the build. `gh-release` has no environment
+of its own but waits for `deploy-static`, so the private release is created
+only after the approval.
 
 ## Release Channels
 
