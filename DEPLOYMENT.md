@@ -5,6 +5,7 @@ Production deployment reference for Disable AMP userscript artifacts.
 ## Table Of Contents
 
 - [Deployment Model](#deployment-model)
+- [Release Contents Preview](#release-contents-preview)
 - [Release Channels](#release-channels)
 - [Deployment Artifacts](#deployment-artifacts)
 - [Environment Variables](#environment-variables)
@@ -60,6 +61,37 @@ not backfilled.
 
 CI/CD pipeline details live in `.github/workflows/`; this document only
 records the production deployment configuration and runtime dependencies.
+
+## Release Contents Preview
+
+Before the `deploy-static` approval gate, the `build` job calls the shared
+`show-release-contents` composite action in
+`AdGuardSoftwareLimited/ext-shared-actions/.github/actions/`
+(`show-release-contents@master`). The step runs after the release or beta
+artifacts are built and before the artifact upload.
+
+The action emits `Release contents`, `Release notes` and `Changelog`
+annotations and a `### Release contents` job summary. It lists the version
+from the tag job, the tag, the channel, the approval environment and both
+published userscript files. The notes come from the `tag-from-changelog`
+output; the action never reads `CHANGELOG.md` itself. The changelog link uses
+the tag, which exists before the build job starts.
+
+For an empty changelog section the action drops the `Release notes`
+annotation, prints a warning, and states in the summary that there are no
+changelog entries for this version; the step still passes.
+
+The step fails closed: a preview error stops the build job, so
+`deploy-static`, `gh-release` and `mirror-and-release` never run and only
+the tag pushed by the `tag` job remains. `mirror-and-release` has no
+environment gate and `gh-release` has no environment of its own but waits
+for `deploy-static`; both need the build that failed. To retry after a fix,
+dispatch from the branch that carries the fix (once the workflow fix is
+merged, for example on master) and keep the release tag in the workflow's
+`ref` input; the workflow file comes from the dispatch's git ref, not from
+the `ref` input, so a dispatch from the tag replays the pre-fix workflow.
+Re-running the failed run reuses its original workflow file and does not
+pick up a fix to this workflow.
 
 ## Release Channels
 

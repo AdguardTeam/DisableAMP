@@ -55,6 +55,34 @@ jobs:
         if: ${{ contains(needs.tag.outputs.tag, '-beta') }}
         run: DOCKER_BUILDKIT=1 docker build --progress plain --target build-beta-output --output ./artifacts .
 
+      # Show the reviewer what the release contains before the
+      # `deploy-static` environment approval. The `tag` job created the tag
+      # before this job, so the tag is the changelog ref. Every job that
+      # needs this build waits for it, so the annotations and the summary
+      # exist before the deploy approval is requested. The step fails
+      # closed: a failure stops the build job, so the deploy approval is
+      # never requested. The shared action maps every input to `env:`;
+      # `extra-summary-rows` is rendered raw, so it stays trusted
+      # configuration (channel, approval, job names, coverage). `@master` is
+      # the project convention for ext-shared-actions references.
+      - name: Show release contents
+        uses: AdGuardSoftwareLimited/ext-shared-actions/.github/actions/show-release-contents@master
+        with:
+          version: ${{ needs.tag.outputs.version }}
+          tag: ${{ needs.tag.outputs.tag }}
+          notes: ${{ needs.tag.outputs.changelog }}
+          files: |
+            artifacts/disable-amp.user.js
+            artifacts/disable-amp.meta.js
+          changelog-path: CHANGELOG.md
+          changelog-ref: ${{ needs.tag.outputs.tag }}
+          product: Disable AMP
+          extra-summary-rows: |
+            | Channel | `${{ contains(needs.tag.outputs.tag, '-beta') && 'beta' || 'release' }}` |
+            | Approval | `beta-static` / `production-static` environment (the `deploy-static` job) |
+            | Not gated | `tag` (git tag push) completes before this build; `gh-release` (private release) has no environment of its own but waits for the approved `deploy-static` job; `mirror-and-release` (public mirror and release) has no environment gate and runs after the build |
+            | Coverage | Both published userscript files (`disable-amp.user.js`, `disable-amp.meta.js`) are built by this job and uploaded as the `userscript` artifact; beta tags deploy to the beta channel and stable tags to the release channel |
+
       - name: Upload userscript artifacts
         uses: actions/upload-artifact@v7
         with:
