@@ -86,12 +86,12 @@ The step fails closed: a preview error stops the build job, so
 the tag pushed by the `tag` job remains. `mirror-and-release` has no
 environment gate and `gh-release` has no environment of its own but waits
 for `deploy-static`; both need the build that failed. To retry after a fix,
-dispatch from the branch that carries the fix (e.g., `master` once this PR
-merges) and keep the release tag in the workflow's `ref` input; the workflow
-file comes from the dispatch's git ref, not from the `ref` input, so a
-dispatch from the tag replays the pre-fix workflow. Re-running the failed run
-reuses its original workflow file and does not pick up a fix to this
-workflow.
+dispatch from the branch that carries the fix (once the workflow fix is
+merged, for example on master) and keep the release tag in the workflow's
+`ref` input; the workflow file comes from the dispatch's git ref, not from
+the `ref` input, so a dispatch from the tag replays the pre-fix workflow.
+Re-running the failed run reuses its original workflow file and does not
+pick up a fix to this workflow.
 
 ## Release Channels
 
