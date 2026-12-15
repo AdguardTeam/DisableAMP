@@ -77,11 +77,18 @@ published userscript files. The notes come from the `tag-from-changelog`
 output; the action never reads `CHANGELOG.md` itself. The changelog link uses
 the tag, which exists before the build job starts.
 
-The step fails closed: a preview error stops the build job, so the
-`deploy-static` approval is never requested. `mirror-and-release` has no
-environment gate and runs after the build. `gh-release` has no environment
-of its own but waits for `deploy-static`, so the private release is created
-only after the approval.
+For an empty changelog section the action drops the `Release notes`
+annotation, prints a warning, and states in the summary that there are no
+changelog entries for this version; the step still passes.
+
+The step fails closed: a preview error stops the build job, so
+`deploy-static`, `gh-release` and `mirror-and-release` never run and only
+the tag pushed by the `tag` job remains. `mirror-and-release` has no
+environment gate and `gh-release` has no environment of its own but waits
+for `deploy-static`; both need the build that failed. To retry after a fix,
+dispatch a new run with the release tag as `ref`. Re-running the failed run
+reuses its original workflow file and does not pick up a fix to this
+workflow.
 
 ## Release Channels
 
