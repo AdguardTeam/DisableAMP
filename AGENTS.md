@@ -34,7 +34,7 @@ Babel, a custom metadata plugin, and locale files to generate installable
 ## Technical Context
 
 - **Language/Version**: JavaScript. `package.json` declares `node >=22.23.5`
-  and `pnpm >=10.33.4 <11` in its `engines` field.
+  and `pnpm >=12.26.0 <13` in its `engines` field.
 - **Primary Dependencies**: Webpack 5, Babel, ESLint with Airbnb base config,
   TypeScript (test files only), Playwright (`@playwright/test`),
   `copy-webpack-plugin`, `clean-webpack-plugin`, `html-webpack-plugin`,
@@ -87,6 +87,7 @@ Babel, a custom metadata plugin, and locale files to generate installable
 ├── Dockerfile                   # CI test and build plans
 ├── package.json                 # pnpm scripts and dependencies
 ├── pnpm-lock.yaml               # Locked dependency resolution
+├── pnpm-workspace.yaml          # pnpm workspace settings and build approvals
 ├── README.md                    # User manual and install links
 ├── DEVELOPMENT.md               # Local setup and contributor workflow
 ├── DEPLOYMENT.md                # Production publishing reference
